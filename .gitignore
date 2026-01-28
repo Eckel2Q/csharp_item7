@@ -1,0 +1,13 @@
+bin/
+obj/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userprefs
+*.launch
+*.pdb
+*.dll
+*.exe
+*.log
+.DS_Store
