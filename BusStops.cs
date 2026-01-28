@@ -174,13 +174,6 @@ namespace BusStopWebJob
 
         private async Task<string> SaveToBlobAsync(List<StopPoint> stopPoints)
         {
-            // Serialize list of StopPoints...
-            var serializeOptions = new JsonSerializerOptions
-            {
-                WriteIndented = false // Compact JSON for production to reduce size
-            };
-            var jsonString = JsonSerializer.Serialize(stopPoints, serializeOptions);
-
             // if dev environment use AzureDeveloperCliCredential, else use ManagedIdentityCredential
             TokenCredential credential = string.Equals(_environment, "Dev", StringComparison.OrdinalIgnoreCase) ? new AzureDeveloperCliCredential() : new ManagedIdentityCredential();
 
@@ -195,13 +188,16 @@ namespace BusStopWebJob
             // Get blobClient
             var blobClient = containerClient.GetBlobClient(_blobName);
 
-            // Write jsonString to blobClient (encapsulate to ensure stream is closed before adjusting header)...
+            // Serialize options
+            var serializeOptions = new JsonSerializerOptions
+            {
+                WriteIndented = false // Compact JSON for production to reduce size
+            };
+
+            // Write directly to blob stream using JsonSerializer.SerializeAsync for memory efficiency
             using (var uploadStream = await blobClient.OpenWriteAsync(overwrite: true))
             {
-                // Write directly to uploadStream, (file is large and is memory efficient compared to using MemoryStream)
-                using var writer = new StreamWriter(uploadStream);
-                await writer.WriteAsync(jsonString);
-                await writer.FlushAsync();
+                await JsonSerializer.SerializeAsync(uploadStream, stopPoints, serializeOptions);
             }
 
             // Set the content type after upload
